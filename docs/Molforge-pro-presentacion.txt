@@ -1,7 +1,7 @@
-WEX MolForge Pro · v0.8.2 beta
+WEX MolForge Pro · v0.8.3 beta
 Laboratorio molecular 3D para tu bolsillo
 WEX Labs · Código abierto · Licencia MIT
-26 de noviembre de 2026
+1 de diciembre de 2026
 
 ============================================================
 ¿QUÉ ES?
@@ -62,6 +62,25 @@ Cuatro pasos.
 4. Guarda y comparte
    Guarda en tu dispositivo, descarga el archivo o comparte
    tus logros con un código.
+
+============================================================
+LO NUEVO EN LA VERSIÓN 0.8.3 BETA
+============================================================
+- Todo terreno, con y sin conexión: Wex lleva MolForge en
+  el bolsillo a la clase, muchas veces sin internet. Ahora
+  la app detecta sola si hay conexión y, cuando no hay,
+  la parte de comunidad del buzón se desactiva sola con
+  un aviso claro; al volver la conexión se reactiva sola
+  y recarga las sugerencias de GitHub.
+- Buzón local 100% offline: crear sugerencias, votar,
+  comentar y compartir como texto siguen funcionando sin
+  conexión, guardadas en el dispositivo y viajando con el
+  respaldo de datos.
+- PubChem sin conexión: la búsqueda avisa claro que
+  necesita conexión, sin colgarse ni dejar la pantalla
+  vacía. Todo lo demás (constructor, biblioteca, tabla,
+  retos, perfil, orbitales, descargas, temas y Navidad)
+  sigue 100% usable sin internet.
 
 ============================================================
 LO NUEVO EN LA VERSIÓN 0.8.2 BETA
@@ -131,7 +150,7 @@ LO NUEVO EN LA VERSIÓN 0.8 BETA
   se desbloquean las capas de electrones y los orbitales 3D.
 
 ============================================================
-LO QUE INCLUYE HOY (v0.8.2 beta)
+LO QUE INCLUYE HOY (v0.8.3 beta)
 ============================================================
   118  elementos de la tabla periódica
   242  compuestos (226 + 16 por desbloquear)
@@ -191,7 +210,7 @@ Archivos principales:
   orbitals.js   capas de electrones y orbitales s/p/d/f
   navidad.js    nieve, guirnalda y arbolito (se quita en enero)
   app.js        interfaz, retos, perfil, buzón y orbitales
-2 208 líneas de código en total · licencia MIT.
+2 238 líneas de código en total · licencia MIT.
 
 ============================================================
 ALCANCE: HASTA DÓNDE PUEDE LLEGAR
