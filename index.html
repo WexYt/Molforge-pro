@@ -56,7 +56,7 @@
 
 <main id="app">
   <section id="tab-explorar" class="tab on" aria-label="Biblioteca">
-    <header class="top"><div><h1 id="exp-title">Biblioteca</h1><p id="count" class="muted"></p></div><span class="xmas-greet" aria-hidden="true">¡Felices fiestas!</span><span class="xmas-tree" aria-hidden="true">🎄</span><span class="pill">v0.8.2 beta</span></header>
+    <header class="top"><div><h1 id="exp-title">Biblioteca</h1><p id="count" class="muted"></p></div><span class="xmas-greet" aria-hidden="true">¡Felices fiestas!</span><span class="xmas-tree" aria-hidden="true">🎄</span><span class="pill">v0.8.3 beta</span></header>
     <div class="seg" id="seg" role="tablist" aria-label="Vista">
       <button role="tab" data-sub="lib" aria-selected="true">Biblioteca</button>
       <button role="tab" data-sub="mine" aria-selected="false">Mis moléculas <b id="n-mine"></b></button>
@@ -187,7 +187,7 @@
       <div id="sug-local-list" class="sug-list"></div>
     </div>
     <h3>Comunidad en GitHub</h3>
-    <div class="card">
+    <div class="card" id="sug-comm-block">
       <p class="muted small" id="sug-comm-note">Cargando sugerencias de la comunidad…</p>
       <div id="sug-comm-list" class="sug-list"></div>
       <div class="stack">
@@ -200,7 +200,7 @@
     <h3>Sin conexión</h3>
     <div class="card"><p id="offline-state" class="muted">Comprobando…</p><button id="btn-install" class="btn" hidden>Instalar como app</button></div>
     <h3>Acerca de</h3>
-    <div class="card muted small"><p><b>WEX MolForge Pro v0.8.2 beta</b> · licencia MIT. Datos de PubChem (NIH, dominio público) y RCSB PDB.</p><p>Nuevo en 0.8.2: orbitales arreglados (cada variante muestra su forma), color de fondo al descargar en PNG, foto de perfil, más decoración navideña y pulido visual.</p><p>Nuevo en 0.8.1: barra inferior y tarjeta de Logro final corregidas, interruptor de hidrógenos coherente, decoración navideña con interruptor y buzón de sugerencias (local + comunidad en GitHub).</p><p>Nuevo en 0.8: logP estimado (Moriguchi), hidrógeno manual, perfil con usuario único y traspaso de datos, emblemas de nivel, y el logro final: capas de electrones y orbitales 3D s, p, d y f.</p><p>Código abierto: cualquiera puede colaborar desde GitHub (ver <i>CONTRIBUTING.md</i>).</p></div>
+    <div class="card muted small"><p><b>WEX MolForge Pro v0.8.3 beta</b> · licencia MIT. Datos de PubChem (NIH, dominio público) y RCSB PDB.</p><p>Nuevo en 0.8.3: todo terreno — funciona con y sin conexión; sin internet, la comunidad del buzón se desactiva sola y tus sugerencias de este dispositivo siguen funcionando, y PubChem avisa claro que necesita conexión.</p><p>Nuevo en 0.8.2: orbitales arreglados (cada variante muestra su forma), color de fondo al descargar en PNG, foto de perfil, más decoración navideña y pulido visual.</p><p>Nuevo en 0.8.1: barra inferior y tarjeta de Logro final corregidas, interruptor de hidrógenos coherente, decoración navideña con interruptor y buzón de sugerencias (local + comunidad en GitHub).</p><p>Nuevo en 0.8: logP estimado (Moriguchi), hidrógeno manual, perfil con usuario único y traspaso de datos, emblemas de nivel, y el logro final: capas de electrones y orbitales 3D s, p, d y f.</p><p>Código abierto: cualquiera puede colaborar desde GitHub (ver <i>CONTRIBUTING.md</i>).</p></div>
   </section>
   <aside id="inspector" aria-label="Datos y reglas"><div class="insp-h"><b>Datos</b><span class="muted small" id="insp-name"></span></div><div id="insp-data"></div><div class="insp-h"><b>Reglas</b></div><div id="insp-rules"></div></aside>
 </main>

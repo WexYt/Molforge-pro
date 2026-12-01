@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## v0.8.3 beta — 2026-12-01
+- **Todo terreno (sin conexión)**: la app ya era PWA offline, pero el buzón tenía una parte de comunidad que necesita internet. Ahora la app detecta la conexión (`navigator.onLine` + eventos `online`/`offline` + fallo de fetch como respaldo, en un solo módulo que usa todo el código) y, sin red, la sección «Comunidad en GitHub» se desactiva sola (atenuada, no interactiva) con el aviso «Sin conexión: la comunidad necesita internet. Tus sugerencias de este dispositivo siguen funcionando.»; no se intenta el fetch a la API de GitHub estando offline, y el enlace «nueva sugerencia en GitHub» y los botones «Publicar en GitHub» también quedan desactivados. Al volver la conexión, la comunidad se reactiva sola y recarga los Issues.
+- **Buzón local 100% offline**: crear sugerencia, votar (un voto por dispositivo), comentar y compartir como texto siguen funcionando sin conexión, guardados en `wex-sugerencias` y viajando con export/import de datos.
+- **PubChem sin conexión**: la búsqueda muestra el mensaje claro «Necesitas conexión para buscar en PubChem» sin colgarse ni dejar la pantalla vacía; la fila de PubChem en la biblioteca ya se veía deshabilitada sin red y ahora se actualiza sola al cambiar la conexión.
+- **Auditoría offline**: constructor, biblioteca (242 compuestos), tabla periódica, misiones/XP, perfil con foto, orbitales, descargas PNG, temas y Navidad siguen 100% usables sin conexión; el service worker (caché `v11`) guarda todo el app shell. Cero errores de consola sin red.
+
 ## v0.8.2 beta — 2026-11-26
 - **Orbitales arreglados**: al tocar «Orbital s» (y al cambiar de variante) la app se rompía y el visor quedaba vacío para siempre. Causa: la variante «all» se usaba como índice en un orbital de una sola variante y el ciclo de render moría tras el error. Ahora cada variante seleccionable muestra su forma visible (1 s; 3 p; 5 d; 7 f) y el botón «Todos» se oculta cuando el modo solo tiene una variante.
 - **Color de fondo al descargar en PNG** (hoja Descargar): 10 colores listos + transparente + color propio, con vista previa; el PNG exportado usa el fondo elegido y la elección se guarda en el dispositivo.
