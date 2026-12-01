@@ -260,6 +260,11 @@ html.xmas .hero{border-color:color-mix(in oklab,#dc2626 45%,var(--border))}
 .sug-item.comm a{color:var(--fg);text-decoration:none}
 .sug-item.comm a:hover{text-decoration:underline}
 .sug-empty{padding:14px 6px;text-align:center;color:var(--muted);font-size:.88rem}
+/* Comunidad sin conexión (v0.8.3, todo terreno): atenuada y sin interacción */
+#sug-comm-block.net-off{opacity:.55}
+#sug-comm-block.net-off button,#sug-comm-block.net-off a{pointer-events:none}
+#sug-comm-block.net-off #sug-comm-note{color:var(--fg);font-weight:600}
+.sug-actions button:disabled{opacity:.5;cursor:not-allowed}
 
 /* la fila de familias no debe ensanchar el panel de herramientas */
 .dock{grid-template-columns:minmax(0,1fr)}.fams,.fams .chips,.palette,.labtop,.stage{min-width:0}

@@ -1,4 +1,4 @@
-/* WEX MolForge Pro v0.8.2 beta · app.js — interfaz móvil, tableta y escritorio (MIT) */
+/* WEX MolForge Pro v0.8.3 beta · app.js — interfaz móvil, tableta y escritorio (MIT) */
 (function () {
   const C = Chem, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], EL = C.EL;
   const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -18,7 +18,27 @@
   let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
   const tick = () => { if (S.haptic && navigator.vibrate) navigator.vibrate(8); };
   const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'molecula';
-  const online = () => navigator.onLine !== false;
+  // ---------- conexión (v0.8.3, todo terreno) ----------
+  // Una sola fuente de verdad para toda la app: navigator.onLine +
+  // eventos online/offline + fallo de fetch como respaldo (si la red
+  // falla, se marca sin conexión aunque navigator.onLine diga que sí,
+  // p. ej. con un portal cautivo).
+  let netDown = false;
+  const online = () => navigator.onLine !== false && !netDown;
+  const isNetErr = e => e instanceof TypeError || /failed to fetch|networkerror|network request failed/i.test(String((e && e.message) || e));
+  function setNetDown(v) { if (netDown === v) return; netDown = v; updateNetUI(); }
+  // Refleja el estado de conexión en la interfaz: la comunidad del buzón
+  // se atenúa y se desactiva sin red (lo local sigue funcionando), los
+  // botones «Publicar en GitHub» se bloquean y la fila de PubChem de la
+  // biblioteca se re-renderiza con su estado.
+  function updateNetUI() {
+    const off = !online(), comm = $('#sug-comm-block');
+    if (comm) comm.classList.toggle('net-off', off);
+    const note = $('#sug-comm-note');
+    if (note && off) note.textContent = 'Sin conexión: la comunidad necesita internet. Tus sugerencias de este dispositivo siguen funcionando.';
+    $$('#sug-local-list [data-act="gh"]').forEach(b => { b.disabled = off; });
+    if (S.lib.length) renderList(true);
+  }
   const splash = (p, msg) => { $('#splash-bar').style.width = p + '%'; if (msg) $('#splash-msg').textContent = msg; };
   function lev1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; } else { if (++d > 1) return false; if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; } } } return d + (a.length - i) + (b.length - j) <= 1; }
   const dotsOf = e => { const c = {}; e.a.forEach(x => c[x] = (c[x] || 0) + 1); const k = Object.keys(c).sort((a, b) => c[b] - c[a]); if (e.f.includes('H') && !c.H) k.push('H'); return k.slice(0, 4); };
@@ -111,7 +131,7 @@
   function go(name) {
     if (wide() && name === 'lab') { requestAnimationFrame(() => V.resize()); return; }
     $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name)); $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
-    if (name === 'retos') renderRetos(); if (name === 'orbitales') renderOrbitales(); if (name === 'ajustes') { renderSug(); loadCommunity(false); } if (name === 'lab') requestAnimationFrame(() => V.resize());
+    if (name === 'retos') renderRetos(); if (name === 'orbitales') renderOrbitales(); if (name === 'ajustes') { renderSug(); updateNetUI(); loadCommunity(false); } if (name === 'lab') requestAnimationFrame(() => V.resize());
   }
   $$('#tabbar button').forEach(b => b.onclick = () => { go(b.dataset.go); tick(); });
   function setSub(s) {
@@ -326,10 +346,10 @@
       if (nm === undefined) {
         const r = await fetch(PUG + '/compound/smiles/cids/JSON', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'smiles=' + encodeURIComponent(smi) }); const j = await r.json(), cid = j.IdentifierList && j.IdentifierList.CID[0];
         if (!r.ok || !cid) nm = null; else { const p = await (await fetch(PUG + '/compound/cid/' + cid + '/property/Title/JSON')).json(); nm = p.PropertyTable.Properties[0].Title; nm = nm.charAt(0).toUpperCase() + nm.slice(1); }
-        cache.set(smi, nm);
+        cache.set(smi, nm); setNetDown(false);
       }
       if (id === nameLook && nm) { setName(nm, 'PubChem · ' + meta); S.cur.name = nm; $('#insp-name').textContent = nm; }
-    } catch (e) { /* sin red */ }
+    } catch (e) { if (isNetErr(e)) setNetDown(true); /* sin red: el nombre queda como «Molécula nueva» */ }
     if (id === nameLook) $('#mspin').hidden = true;
   }
 
@@ -415,14 +435,14 @@
 
   // ---------- PubChem ----------
   async function fromPubChem(q) {
-    if (!online()) return toast('Sin conexión'); go('lab'); setName('Buscando «' + q + '» en PubChem…', ''); $('#mchips').innerHTML = ''; $('#mspin').hidden = false; $('#origin').hidden = true;
+    if (!online()) return toast('Necesitas conexión para buscar en PubChem'); go('lab'); setName('Buscando «' + q + '» en PubChem…', ''); $('#mchips').innerHTML = ''; $('#mspin').hidden = false; $('#origin').hidden = true;
     try {
       const j = await (await fetch(PUG + '/compound/name/' + encodeURIComponent(q) + '/cids/JSON')).json(), cid = j.IdentifierList.CID[0]; let sdf;
       try { const r = await fetch(PUG + '/compound/cid/' + cid + '/SDF?record_type=3d'); if (!r.ok) throw 0; sdf = await r.text(); } catch (e) { sdf = await (await fetch(PUG + '/compound/cid/' + cid + '/SDF')).text(); }
       const m = C.parseSDF(sdf); if (m.atoms.length > 90) throw new Error('Molécula demasiado grande para el editor (' + m.atoms.length + ' átomos pesados)');
       if (m.atoms.every(a => Math.abs(a.z) < 1e-6)) C.layout(m);
-      const nm = q.charAt(0).toUpperCase() + q.slice(1); setMolecule(m, { name: nm, key: C.canon(m), kind: 'pub', cid }); $('#mspin').hidden = true; toast('Buscada en PubChem · CID ' + cid + ' (se marca en tu historial)'); bump('pub');
-    } catch (e) { $('#mspin').hidden = true; setName('Lienzo vacío', ''); toast(e.message && !/JSON|fetch|Failed/i.test(e.message) ? e.message : 'No se encontró «' + q + '»'); }
+      const nm = q.charAt(0).toUpperCase() + q.slice(1); setMolecule(m, { name: nm, key: C.canon(m), kind: 'pub', cid }); $('#mspin').hidden = true; setNetDown(false); toast('Buscada en PubChem · CID ' + cid + ' (se marca en tu historial)'); bump('pub');
+    } catch (e) { $('#mspin').hidden = true; setName('Lienzo vacío', ''); if (isNetErr(e)) { setNetDown(true); return toast('Necesitas conexión para buscar en PubChem'); } toast(e.message && !/JSON|fetch|Failed/i.test(e.message) ? e.message : 'No se encontró «' + q + '»'); }
   }
 
   // ---------- vidrio líquido (liquid-glass.js, solo en el tema Cristal) ----------
@@ -470,7 +490,8 @@
     if (!('serviceWorker' in navigator)) return el.textContent = 'Este navegador no permite usar la app sin conexión.';
     navigator.serviceWorker.ready.then(() => { el.textContent = '✓ Lista para usar sin internet. La biblioteca y el editor están guardados en tu dispositivo.' + (ios ? ' Para instalarla en iPhone/iPad: Compartir → «Agregar a pantalla de inicio».' : ''); });
   }
-  addEventListener('online', () => { toast('Conexión recuperada'); renderList(true); }); addEventListener('offline', () => { toast('Sin conexión · la biblioteca sigue disponible'); renderList(true); });
+  addEventListener('online', () => { setNetDown(false); toast('Conexión recuperada'); updateNetUI(); loadCommunity(true); });
+  addEventListener('offline', () => { toast('Sin conexión · la biblioteca sigue disponible'); updateNetUI(); });
 
   // ---------- perfil (Ajustes): usuario único, compartir logros, traspaso de datos ----------
   // Sin servidor: el usuario y su código se generan en el dispositivo. El código
@@ -608,11 +629,11 @@
   const saveSug = () => store.set('wex-sugerencias', S.sug);
   const sugById = id => S.sug.find(x => x.id === id);
   function sugText(s) { return '💡 Sugerencia para MolForge Pro: ' + s.titulo + '\n\n' + s.texto + '\n— ' + s.autor; }
-  function sugIssueUrl(s) { return SUG_REPO + '/issues/new?title=' + encodeURIComponent('[Sugerencia] ' + s.titulo) + '&body=' + encodeURIComponent(s.texto + '\n\nPropuesta desde MolForge Pro v0.8.2 · por ' + s.autor); }
+  function sugIssueUrl(s) { return SUG_REPO + '/issues/new?title=' + encodeURIComponent('[Sugerencia] ' + s.titulo) + '&body=' + encodeURIComponent(s.texto + '\n\nPropuesta desde MolForge Pro v0.8.3 · por ' + s.autor); }
   function renderSug() {
     const box = $('#sug-local-list'); if (!box) return;
     if (!S.sug.length) { box.innerHTML = '<p class="sug-empty">Aún no hay sugerencias en este dispositivo.<br>¡Escribe la primera idea arriba! Si la publicas en GitHub, la verá toda la comunidad.</p>'; return; }
-    box.innerHTML = S.sug.map(s => '<article class="sug-item" data-id="' + esc(s.id) + '"><b>' + esc(s.titulo) + '</b><p>' + esc(s.texto) + '</p><div class="meta">' + esc(s.autor) + ' · ' + fmtDate(s.fecha) + ' ' + fmtTime(s.fecha) + '</div><div class="sug-actions"><button data-act="star" aria-pressed="' + !!s.votado + '" aria-label="Votar con una estrella">⭐ ' + (s.votos || 0) + '</button><button data-act="share">Compartir</button><button data-act="gh">Publicar en GitHub</button></div>' +
+    box.innerHTML = S.sug.map(s => '<article class="sug-item" data-id="' + esc(s.id) + '"><b>' + esc(s.titulo) + '</b><p>' + esc(s.texto) + '</p><div class="meta">' + esc(s.autor) + ' · ' + fmtDate(s.fecha) + ' ' + fmtTime(s.fecha) + '</div><div class="sug-actions"><button data-act="star" aria-pressed="' + !!s.votado + '" aria-label="Votar con una estrella">⭐ ' + (s.votos || 0) + '</button><button data-act="share">Compartir</button><button data-act="gh"' + (online() ? '' : ' disabled') + '>Publicar en GitHub</button></div>' +
       '<div class="sug-comments">' + (s.comentarios || []).map(c => '<div class="c">' + esc(c.texto) + '<small>' + esc(c.autor) + ' · ' + fmtDate(c.fecha) + ' ' + fmtTime(c.fecha) + '</small></div>').join('') + '</div>' +
       '<div class="sug-cform"><input maxlength="300" placeholder="Escribe un comentario para apoyar esta idea…" aria-label="Escribir un comentario"><button data-act="comment">Comentar</button></div></article>').join('');
   }
@@ -634,18 +655,22 @@
     const note = $('#sug-comm-note'), list = $('#sug-comm-list');
     if (!note || !list) return;
     const now = Date.now();
+    // Sin conexión no se intenta el fetch: la sección queda desactivada
+    // (la clase net-off la atenúa) con el aviso, y no se toca la caché.
+    if (!online()) { note.textContent = 'Sin conexión: la comunidad necesita internet. Tus sugerencias de este dispositivo siguen funcionando.'; list.innerHTML = ''; return; }
     if (!force && S.comm.items && now - S.comm.ts < 5 * 60 * 1000) { renderCommunity(S.comm.items); note.textContent = 'Sugerencias abiertas en GitHub (solo lectura). Para votar o comentar, abre el Issue en GitHub.'; return; }
-    if (!online()) { note.textContent = 'Sin conexión: ves solo tus sugerencias guardadas en este dispositivo. Las de la comunidad necesitan internet.'; list.innerHTML = ''; return; }
     note.textContent = 'Cargando sugerencias de la comunidad…';
     try {
       const r = await fetch('https://api.github.com/repos/WexYt/Molforge-pro/issues?state=open&per_page=20');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(), items = (Array.isArray(j) ? j : []).filter(x => !x.pull_request);
       S.comm = { ts: now, items };
+      setNetDown(false);
       renderCommunity(items);
       note.textContent = items.length ? 'Sugerencias abiertas en GitHub (solo lectura). Para votar o comentar, abre el Issue en GitHub.' : 'No hay Issues abiertos en GitHub por ahora.';
     } catch (e) {
-      note.textContent = 'Sin conexión: ves solo tus sugerencias guardadas en este dispositivo. Las de la comunidad necesitan internet.';
+      if (isNetErr(e)) { setNetDown(true); note.textContent = 'Sin conexión: la comunidad necesita internet. Tus sugerencias de este dispositivo siguen funcionando.'; }
+      else note.textContent = 'No se pudo cargar la comunidad. Inténtalo más tarde.';
       list.innerHTML = '';
     }
   }
@@ -664,7 +689,7 @@
       const act = btn.dataset.act;
       if (act === 'star') { s.votado = !s.votado; s.votos = Math.max(0, (s.votos || 0) + (s.votado ? 1 : -1)); saveSug(); renderSug(); tick(); }
       else if (act === 'share') shareSug(s);
-      else if (act === 'gh') window.open(sugIssueUrl(s), '_blank', 'noopener');
+      else if (act === 'gh') { if (!online()) return toast('Necesitas conexión para publicar en GitHub'); window.open(sugIssueUrl(s), '_blank', 'noopener'); }
       else if (act === 'comment') {
         const inp = item.querySelector('.sug-cform input'), txt = (inp.value || '').trim();
         if (!txt) return toast('Escribe un comentario primero');
@@ -672,8 +697,8 @@
         saveSug(); renderSug(); toast('Comentario añadido');
       }
     });
-    $('#sug-comm-open').onclick = () => window.open(SUG_REPO + '/issues', '_blank', 'noopener');
-    $('#sug-comm-refresh').onclick = () => { loadCommunity(true); tick(); };
+    $('#sug-comm-open').onclick = () => { if (!online()) return toast('Sin conexión: la comunidad necesita internet'); window.open(SUG_REPO + '/issues', '_blank', 'noopener'); };
+    $('#sug-comm-refresh').onclick = () => { if (!online()) { toast('Sin conexión: la comunidad necesita internet'); loadCommunity(false); return; } loadCommunity(true); tick(); };
     renderSug();
   })();
 
@@ -683,7 +708,7 @@
     try {
       const d = await (await fetch('assets/biblioteca.json')).json(); splash(55, 'Indexando ' + d.mols.length + ' compuestos…');
       await new Promise(r => setTimeout(r, 30)); indexLib(d); buildChips(); renderList(true); splash(85, 'Preparando el laboratorio…');
-    } catch (e) { $('#list').innerHTML = '<p class="empty">No se pudo cargar la biblioteca. Abre la app con internet una vez.</p>'; }
+    } catch (e) { if (isNetErr(e)) setNetDown(true); $('#list').innerHTML = '<p class="empty">No se pudo cargar la biblioteca. Abre la app con internet una vez.</p>'; }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); offlineState();
     repairXP(); renderProfile();
     drawFams(); drawPalette(); saveMine(); V.setMol({ atoms: [], bonds: [] }); info(); selectTool('move'); seen.clear(); fixWide(); splash(100, 'Listo');
